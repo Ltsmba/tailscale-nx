@@ -46,7 +46,13 @@ mod limits {
 // is useless then anyway. Heap fragmentation, not the total, is the limit.
 #[cfg(any(target_os = "horizon", feature = "switch-limits"))]
 mod limits {
-    pub const TCP_RX: usize = 32 << 10;
+    // 2 MB, not 32 KB. Measured over a direct tailnet path at an 82 ms best-case
+    // RTT: 32 KB / 0.082 s = 399 KB/s, which is the 400 KB/s we observe, so the
+    // window IS the limit. The window is min(budget/10, TCP_RX), and Cemu raises
+    // the budget at runtime via tsnx_net_set_budget -- so this cap has to move
+    // first or no budget value can lift it. TX stays small: SMB reads are
+    // receive-heavy.
+    pub const TCP_RX: usize = 2 << 20;
     pub const TCP_TX: usize = 32 << 10;
     pub const UDP_RX: usize = 64 << 10;
     /// Default; the sysmodule's config can change it (`set_budget`).
